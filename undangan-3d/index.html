@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Wedding of Alvin & Suci</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Google <model-viewer> untuk Render 3D -->
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+
+  <!-- Supabase JS Client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #fdf8f5;
+      color: #3d2c2e;
+    }
+    .font-serif-wedding {
+      font-family: 'Playfair Display', serif;
+    }
+    /* Efek Glassmorphism */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+    }
+    model-viewer {
+      width: 100%;
+      height: 360px;
+      --poster-color: transparent;
+    }
+  </style>
+</head>
+<body class="overflow-x-hidden antialiased selection:bg-rose-200">
+
+  <!-- ==================== 1. COVER OVERLAY (SAMPUL DEPAN) ==================== -->
+  <div id="cover-overlay" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-b from-rose-100 via-[#fdf8f5] to-amber-50 px-6 text-center transition-all duration-700">
+    <div class="max-w-md w-full glass-card rounded-3xl p-8 shadow-xl">
+      <p class="text-xs uppercase tracking-[0.25em] text-rose-500 font-semibold mb-3">Undangan Pernikahan</p>
+      <h1 class="font-serif-wedding text-4xl font-bold text-stone-800 mb-2">Alvin & Suci</h1>
+      <p class="text-sm text-stone-500 mb-8">Sabtu, 22 Mei 2027</p>
+
+      <div class="bg-white/60 rounded-2xl p-4 mb-6 border border-rose-100">
+        <p class="text-xs text-stone-500 mb-1">Kepada Yth. Bapak/Ibu/Saudara/i:</p>
+        <p id="guest-name" class="text-lg font-semibold text-stone-800">Tamu Undangan</p>
+      </div>
+
+      <button onclick="openInvitation()" class="w-full py-3.5 px-6 rounded-full bg-rose-500 hover:bg-rose-600 active:scale-95 text-white font-medium shadow-lg shadow-rose-200 transition-all cursor-pointer">
+        Buka Undangan
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== AUDIO BACKSOUND ==================== -->
+  <!-- Ganti src dengan file mp3 lokal Anda nanti, misal: assets/audio/backsound.mp3 -->
+  <audio id="bg-music" loop>
+    <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg" />
+  </audio>
+
+  <!-- Tombol Kontrol Musik Mengambang -->
+  <button id="music-toggle" onclick="toggleMusic()" class="hidden fixed bottom-5 right-5 z-40 w-11 h-11 rounded-full bg-rose-500 text-white shadow-lg flex items-center justify-center text-sm font-bold cursor-pointer">
+    🎵
+  </button>
+
+  <!-- ==================== KONTEN UTAMA UNDANGAN ==================== -->
+  <main class="max-w-md mx-auto min-h-screen pb-20 px-4 pt-8 space-y-6">
+
+    <!-- HERO & ILUSTRASI PENGANTIN SECTION -->
+    <section class="glass-card rounded-3xl p-6 text-center shadow-sm relative overflow-hidden">
+      <div class="relative mx-auto w-64 h-64 mb-4 rounded-2xl overflow-hidden shadow-md border-2 border-white">
+        <img
+          src="assets/images/pengantin.png"
+          alt="Ilustrasi 3D Alvin & Suci"
+          class="w-full h-full object-cover"
+        />
+      </div>
+
+      <p class="text-xs uppercase tracking-[0.2em] text-stone-400 mt-2">The Wedding of</p>
+      <h2 class="font-serif-wedding text-3xl font-bold text-stone-800 mt-1">Alvin & Suci</h2>
+      <p class="text-sm text-stone-600 mt-3 leading-relaxed">
+        Dengan memohon rahmat dan ridho Tuhan Yang Maha Esa, kami bermaksud menyelenggarakan pernikahan kami.
+      </p>
+    </section>
+
+    <!-- COUNTDOWN SECTION -->
+    <section class="glass-card rounded-3xl p-6 text-center shadow-sm">
+      <h3 class="font-serif-wedding text-xl font-semibold text-stone-800 mb-4">Menghitung Hari</h3>
+      <div class="grid grid-cols-4 gap-2 text-center">
+        <div class="bg-white/80 rounded-2xl p-3">
+          <span id="days" class="block text-2xl font-bold text-rose-500">00</span>
+          <span class="text-[11px] text-stone-500">Hari</span>
+        </div>
+        <div class="bg-white/80 rounded-2xl p-3">
+          <span id="hours" class="block text-2xl font-bold text-rose-500">00</span>
+          <span class="text-[11px] text-stone-500">Jam</span>
+        </div>
+        <div class="bg-white/80 rounded-2xl p-3">
+          <span id="minutes" class="block text-2xl font-bold text-rose-500">00</span>
+          <span class="text-[11px] text-stone-500">Menit</span>
+        </div>
+        <div class="bg-white/80 rounded-2xl p-3">
+          <span id="seconds" class="block text-2xl font-bold text-rose-500">00</span>
+          <span class="text-[11px] text-stone-500">Detik</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- DETAIL ACARA SECTION -->
+    <section class="glass-card rounded-3xl p-6 shadow-sm space-y-5 text-center">
+      <h3 class="font-serif-wedding text-xl font-semibold text-stone-800">Rangkaian Acara</h3>
+
+      <div class="bg-white/70 rounded-2xl p-4 border border-rose-100">
+        <h4 class="font-semibold text-rose-600 text-base">Akad Nikah</h4>
+        <p class="text-sm font-medium text-stone-700 mt-1">Sabtu, 22 Mei 2027</p>
+        <p class="text-xs text-stone-500">Pukul 08.00 - 10.00 WIB</p>
+        <p class="text-xs text-stone-600 mt-2">Marapalam,  Padang</p>
+      </div>
+
+      <div class="bg-white/70 rounded-2xl p-4 border border-rose-100">
+        <h4 class="font-semibold text-rose-600 text-base">Resepsi Pernikahan</h4>
+        <p class="text-sm font-medium text-stone-700 mt-1">Minggu, 23 Mei 2027</p>
+        <p class="text-xs text-stone-500">Pukul 10.00 - 14.00 WIB</p>
+        <p class="text-xs text-stone-600 mt-2">Marapalam, Padang</p>
+      </div>
+
+      <a href="https://maps.google.com" target="_blank" class="inline-block w-full py-3 rounded-xl bg-stone-800 hover:bg-stone-900 text-white text-sm font-medium transition">
+        📍 Buka Google Maps
+      </a>
+    </section>
+
+    <!-- AMPLOP DIGITAL SECTION -->
+    <section class="glass-card rounded-3xl p-6 text-center shadow-sm">
+      <h3 class="font-serif-wedding text-xl font-semibold text-stone-800 mb-2">Amplop Digital</h3>
+      <p class="text-xs text-stone-500 mb-4">Doa restu Anda merupakan karunia terindah bagi kami.</p>
+
+      <div class="bg-white/80 rounded-2xl p-4 border border-stone-100">
+        <p class="text-xs font-bold text-blue-600 uppercase">Bank BRI</p>
+        <p id="rek-number" class="text-lg font-bold text-stone-800 tracking-wider my-1">1840-0100-3516-504</p>
+        <p class="text-xs text-stone-500 mb-3">a.n. Suci Rahmayanti</p>
+        <button onclick="copyRekening()" id="copy-btn" class="px-4 py-2 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-semibold transition cursor-pointer">
+          Salin Nomor Rekening
+        </button>
+      </div>
+    </section>
+
+    <!-- RSVP & UCAPAN DOA SECTION -->
+    <section class="glass-card rounded-3xl p-6 shadow-sm space-y-5">
+      <div class="text-center">
+        <h3 class="font-serif-wedding text-xl font-semibold text-stone-800">Konfirmasi Kehadiran & Ucapan</h3>
+        <p class="text-xs text-stone-500 mt-1">Kirimkan doa restu serta konfirmasi kehadiran Anda.</p>
+      </div>
+
+      <form id="rsvp-form" class="space-y-3 text-left">
+        <div>
+          <label for="rsvp-name" class="block text-xs font-medium text-stone-700 mb-1">Nama Lengkap</label>
+          <input
+            type="text"
+            id="rsvp-name"
+            required
+            placeholder="Contoh: Budi Santoso"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white/85 border border-rose-100 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-rose-300"
+          />
+        </div>
+
+        <div>
+          <label for="rsvp-status" class="block text-xs font-medium text-stone-700 mb-1">Konfirmasi Kehadiran</label>
+          <select
+            id="rsvp-status"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white/85 border border-rose-100 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-rose-300"
+          >
+            <option value="Hadir">Hadir</option>
+            <option value="Masih Menyesuaikan">Masih Menyesuaikan</option>
+            <option value="Tidak Hadir">Tidak Hadir</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="rsvp-message" class="block text-xs font-medium text-stone-700 mb-1">Ucapan & Doa</label>
+          <textarea
+            id="rsvp-message"
+            rows="3"
+            required
+            placeholder="Tuliskan doa dan ucapan terbaik untuk kedua mempelai..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white/85 border border-rose-100 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-rose-300"
+          ></textarea>
+        </div>
+
+        <button
+          type="submit"
+          class="w-full py-3 rounded-xl bg-rose-500 hover:bg-rose-600 active:scale-95 text-white text-sm font-medium shadow-md shadow-rose-200 transition cursor-pointer"
+        >
+          Kirim Ucapan & RSVP
+        </button>
+      </form>
+
+      <!-- DAFTAR UCAPAN TAMU -->
+      <div class="pt-3 border-t border-rose-100 space-y-3">
+        <h4 class="text-xs font-semibold uppercase tracking-wider text-stone-500">Ucapan Terbaru</h4>
+        <div id="wish-list" class="space-y-2.5 max-h-64 overflow-y-auto pr-1 text-left"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+    // 1. Ambil Nama Tamu dari Parameter URL (?to=Nama+Tamu)
+    const urlParams = new URLSearchParams(window.location.search);
+    const guestParam = urlParams.get('to');
+    if (guestParam) {
+      document.getElementById('guest-name').textContent = guestParam;
+    }
+
+    // 2. Fungsi Buka Undangan & Putar Musik
+    const music = document.getElementById('bg-music');
+    const musicBtn = document.getElementById('music-toggle');
+    let isPlaying = false;
+
+    function openInvitation() {
+      const cover = document.getElementById('cover-overlay');
+      cover.classList.add('opacity-0', '-translate-y-full', 'pointer-events-none');
+      musicBtn.classList.remove('hidden');
+
+      music.play().then(() => {
+        isPlaying = true;
+      }).catch(() => {
+        console.log('Autoplay dicegah browser, klik tombol musik untuk memutar.');
+      });
+    }
+
+    function toggleMusic() {
+      if (isPlaying) {
+        music.pause();
+        musicBtn.textContent = '🔇';
+      } else {
+        music.play();
+        musicBtn.textContent = '🎵';
+      }
+      isPlaying = !isPlaying;
+    }
+
+    // 3. Logika Countdown Timer (Target: 22 Mei 2027)
+    const targetDate = new Date('May 22, 2027 10:00:00').getTime();
+
+    setInterval(() => {
+      const now = new Date().getTime();
+      const distance = targetDate - now;
+
+      if (distance > 0) {
+        document.getElementById('days').textContent = String(Math.floor(distance / (1000 * 60 * 60 * 24))).padStart(2, '0');
+        document.getElementById('hours').textContent = String(Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60))).padStart(2, '0');
+        document.getElementById('minutes').textContent = String(Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60))).padStart(2, '0');
+        document.getElementById('seconds').textContent = String(Math.floor((distance % (1000 * 60)) / 1000)).padStart(2, '0');
+      }
+    }, 1000);
+
+    // 4. Fungsi Copy Rekening
+    function copyRekening() {
+      const rek = document.getElementById('rek-number').textContent;
+      navigator.clipboard.writeText(rek);
+      const btn = document.getElementById('copy-btn');
+      btn.textContent = '✓ Tersalin!';
+      setTimeout(() => {
+        btn.textContent = 'Salin Nomor Rekening';
+      }, 2000);
+    }
+
+    // 5. Logika Form RSVP & Ucapan (Terhubung ke Supabase)
+    const SUPABASE_URL = 'https://qblckdegvoamkmhgzovx.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_BltoxzyEckk1qG2A_Jk2cQ_S7GygozL';
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const rsvpForm = document.getElementById('rsvp-form');
+    const wishList = document.getElementById('wish-list');
+    const guestInput = document.getElementById('rsvp-name');
+    const submitBtn = rsvpForm.querySelector('button[type="submit"]');
+
+    // Auto-isi nama tamu jika URL mengandung ?to=...
+    if (guestParam && guestInput) {
+      guestInput.value = guestParam;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    async function renderWishes() {
+      wishList.innerHTML = '<p class="text-xs text-stone-400 italic">Memuat ucapan...</p>';
+
+      const { data, error } = await supabaseClient
+        .from('wishes')
+        .select('id, name, status, message, created_at')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        wishList.innerHTML = '<p class="text-xs text-rose-500">Gagal memuat ucapan. Periksa konfigurasi Supabase.</p>';
+        console.error(error);
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        wishList.innerHTML = '<p class="text-xs text-stone-400 italic">Belum ada ucapan. Jadilah yang pertama mengirimkan doa!</p>';
+        return;
+      }
+
+      wishList.innerHTML = data.map((item) => `
+        <div class="bg-white/80 rounded-2xl p-3 border border-rose-100">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-xs font-bold text-stone-800">${escapeHtml(item.name)}</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-100 text-rose-600 font-medium">${escapeHtml(item.status)}</span>
+          </div>
+          <p class="text-xs text-stone-600 leading-relaxed">${escapeHtml(item.message)}</p>
+        </div>
+      `).join('');
+    }
+
+    rsvpForm.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const name = document.getElementById('rsvp-name').value.trim();
+      const status = document.getElementById('rsvp-status').value;
+      const message = document.getElementById('rsvp-message').value.trim();
+
+      if (!name || !message) return;
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Mengirim...';
+
+      const { error } = await supabaseClient
+        .from('wishes')
+        .insert([{ name, status, message }]);
+
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Kirim Ucapan & RSVP';
+
+      if (error) {
+        alert('Gagal mengirim ucapan. Silakan coba lagi.');
+        console.error(error);
+        return;
+      }
+
+      document.getElementById('rsvp-message').value = '';
+      await renderWishes();
+    });
+
+    renderWishes();
+  </script>
+</body>
+</html>
